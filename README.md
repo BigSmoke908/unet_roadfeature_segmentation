@@ -1,0 +1,28 @@
+# UV-Environment
+
+Die Python-Umgebung ist aktuell mit [Astral-UV](https://docs.astral.sh/uv/) verwaltet. 
+
+## Installation
+
+Astral-UV kann [so](https://docs.astral.sh/uv/getting-started/installation/) installiert werden. Danach muss die Python-Umgebung aufgesetzt werden:
+
+```bash
+cd /pfad/zu/meinem/repo
+
+# virtual Environment anlegen
+uv venv --python 3.12
+
+# virtuelles Environment aktivieren
+source ./.venv/bin/activate
+
+# dependencies installieren (muss immer ausgeführt werden, wenn sich diese ändern)
+uv sync
+```
+
+## Neue Dependencies einfügen
+
+Neue Dependencies sollte nicht direkt über pip installiert werden, sondern über `uv`, sodass diese für alle Nutzer verfügbar sind. Das geht beispielsweise so:
+
+```bash
+uv add numpy
+```
