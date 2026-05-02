@@ -1,17 +1,10 @@
 import torch
-print("Torch imported successfully")
 import albumentations as A
-print("Albumentations imported successfully")
 from albumentations.pytorch import ToTensorV2
-print("ToTensorV2 imported successfully")
 from tqdm import tqdm
-print("TQDM imported successfully")
 import torch.nn as nn
-print("Torch.nn imported successfully")
 import torch.optim as optim
-print("Torch.optim imported successfully")
 from model import UNET
-print("Model imported successfully")
 from utils import (
     load_checkpoint,
     save_checkpoint,
@@ -19,7 +12,7 @@ from utils import (
     check_accuracy,
     save_predictions_as_imgs,
 )
-print("Imports successful")
+
 # Hyperparameters etc.
 LEARNING_RATE = 1e-4
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
@@ -34,6 +27,7 @@ TRAIN_IMG_DIR = "data/train_images/"
 TRAIN_MASK_DIR = "data/train_masks/"
 VAL_IMG_DIR = "data/val_images/"
 VAL_MASK_DIR = "data/val_masks/"
+
 
 def train_fn(loader, model, optimizer, loss_fn, scaler):
     loop = tqdm(loader)
@@ -58,7 +52,6 @@ def train_fn(loader, model, optimizer, loss_fn, scaler):
 
 
 def main():
-    print("0")
 
     train_transform = A.Compose(
         [
@@ -74,8 +67,6 @@ def main():
             ToTensorV2(),
         ],
     )
-
-    print("1")
 
     val_transforms = A.Compose(
         [
@@ -104,8 +95,6 @@ def main():
         NUM_WORKERS,
         PIN_MEMORY,
     )
-    
-    print("2")
 
     if LOAD_MODEL:
         load_checkpoint(torch.load("my_checkpoint.pth.tar"), model)
@@ -122,15 +111,15 @@ def main():
             "state_dict": model.state_dict(),
             "optimizer":optimizer.state_dict(),
         }
-        save_checkpoint(checkpoint)
 
         # check accuracy
         check_accuracy(val_loader, model, device=DEVICE)
-
-        # print some examples to a folder
-        save_predictions_as_imgs(
-            val_loader, model, folder="saved_images/", device=DEVICE
-        )
+    
+    save_checkpoint(checkpoint)
+    # print some examples to a folder
+    save_predictions_as_imgs(
+        val_loader, model, folder="saved_images/", device=DEVICE
+    )
 
 
 if __name__ == "__main__":

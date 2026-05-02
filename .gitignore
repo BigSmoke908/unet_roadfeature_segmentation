@@ -1,3 +1,5 @@
 src/data/
+data/
+src/saved_images/
 
 **/__pycache__/

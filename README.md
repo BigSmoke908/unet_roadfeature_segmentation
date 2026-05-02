@@ -26,3 +26,13 @@ Neue Dependencies sollte nicht direkt über pip installiert werden, sondern übe
 ```bash
 uv add numpy
 ```
+
+
+## Datasets
+
+### Caravan-Dataset
+
+Das Caravan-Dataset sollte folgendermaßen gespeichert sein:
+ - data/.../images/<objId>_<index>.jpg      -> Bild
+ - data/.../masks/<objId>_<index>_mask.gif  -> Label zu dem Bild mit gleicher objId und Index
+
