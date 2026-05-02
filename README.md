@@ -36,3 +36,18 @@ Das Caravan-Dataset sollte folgendermaßen gespeichert sein:
  - data/.../images/<objId>_<index>.jpg      -> Bild
  - data/.../masks/<objId>_<index>_mask.gif  -> Label zu dem Bild mit gleicher objId und Index
 
+
+### CityScapes-Dataset
+
+#### Label-IDs
+
+This is a selection of the label IDs used in the CityScapes-Dataset
+
+ - road: 7 (?)
+ - terrain: 22
+ - car: 26
+ - bicycle: 33
+ - rider: 25
+ - vegetation: 21
+ - person: 24
+

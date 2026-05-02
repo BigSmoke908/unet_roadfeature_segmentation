@@ -9,6 +9,7 @@ dependencies = [
     "tqdm>=4.67.3",
     "torch",
     "torchvision",
+    "matplotlib>=3.10.9",
 ]
 
 

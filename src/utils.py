@@ -1,15 +1,22 @@
 import torch
 import torchvision
-from dataset import CarvanaDataset
+from dataset import CarvanaDataset, CityScapesDataset
 from torch.utils.data import DataLoader
+import random
+from pathlib import Path
+from collections import defaultdict
+import os
+
 
 def save_checkpoint(state, filename="my_checkpoint.pth.tar"):
     print("=> Saving checkpoint")
     torch.save(state, filename)
 
+
 def load_checkpoint(checkpoint, model):
     print("=> Loading checkpoint")
     model.load_state_dict(checkpoint["state_dict"])
+
 
 def get_loaders(
     train_dir,
@@ -51,6 +58,50 @@ def get_loaders(
     )
 
     return train_loader, val_loader
+
+
+def get_loaders_cityscapes(
+        train_dir,
+        train_maskdir,
+        val_dir,
+        val_maskdir,
+        batch_size,
+        train_transform,
+        val_transform,
+        num_workers=12,
+        pin_memory=True,
+):
+    rel_class = CityScapesDataset.CAR
+
+    train_ds = CityScapesDataset(
+        train_dir,
+        train_maskdir,
+        relevant_class=rel_class,
+        transform=train_transform,
+    )
+    train_loader = DataLoader(
+        train_ds,
+        batch_size=batch_size,
+        num_workers=num_workers,
+        pin_memory=pin_memory,
+        shuffle=True,
+    )
+
+    val_ds = CityScapesDataset(
+        val_dir,
+        val_maskdir,
+        relevant_class=rel_class,
+        transform=val_transform,
+    )
+    val_loader = DataLoader(
+        val_ds,
+        batch_size=batch_size,
+        num_workers=num_workers,
+        pin_memory=pin_memory,
+        shuffle=False,
+    )
+    return train_loader, val_loader
+
 
 def check_accuracy(loader, model, device="cuda"):
     num_correct = 0
@@ -95,22 +146,34 @@ def save_predictions_as_imgs(
 
 import random
 from pathlib import Path
-from collections import defaultdict
 
 
 def train_val_split(
     img_dir: str,
     mask_dir: str,
-    train_img_dir: str,
-    train_mask_dir: str,
-    val_img_dir: str,
-    val_mask_dir: str,
-    split: float = 0.2,
+    train_img_dir: str="data/train_images",
+    train_mask_dir: str="data/train_masks",
+    val_img_dir: str="data/val_images",
+    val_mask_dir: str="data/val_masks",
+    split: float=0.2,
+    img_suffix: str=".jpg",
+    mask_suffix: str="_mask.gif",
 ) -> None:
     """
     does a train/validation split of the entire dataset
+
+    Args:
+        img_dir (str): path of where the images come from
+        mask_dir (str): path of where the masks come from
+        train_img_dir (str): path of where the images for training go to
+        train_mask_dir (str): path of where the masks for training go to
+        val_img_dir (str): path of where the images for validation go to
+        val_mask_dir (str): path of where the masks for validation go to
+        split (float): how many of the images should be put into the validation set
+        img_suffix (str): this is the suffix of image files
+        mask_suffix (str): this is the suffix of mask files
     """
-    
+
     img_dir = Path(img_dir)
     mask_dir = Path(mask_dir)
 
@@ -125,8 +188,9 @@ def train_val_split(
 
     # Collect valid pairs
     pairs = []
-    for img_path in img_dir.glob("*.jpg"):
-        mask_name = img_path.stem + "_mask.gif"
+    for img_path in img_dir.glob(f"*{img_suffix}"):
+        # replace suffix to get corresponding mask name
+        mask_name = img_path.name[:-len(img_suffix)] + mask_suffix
         mask_path = mask_dir / mask_name
 
         if mask_path.exists():
@@ -144,65 +208,46 @@ def train_val_split(
     copy_pairs(val_pairs, val_img_dir, val_mask_dir)
 
 
-def train_val_split_by_object(
-    img_dir: str,
-    mask_dir: str,
-    train_img_dir: str,
-    train_mask_dir: str,
-    val_img_dir: str,
-    val_mask_dir: str,
-    split: float = 0.2,
-) -> None:
-    """
-    does a train/validation split, where the split is not done by splitting the number of images but the numbers objects
-    -> use different cars for validation then for training
-    """
-    
-    img_dir = Path(img_dir)
-    mask_dir = Path(mask_dir)
-
-    train_img_dir = Path(train_img_dir)
-    train_mask_dir = Path(train_mask_dir)
-    val_img_dir = Path(val_img_dir)
-    val_mask_dir = Path(val_mask_dir)
-
-    # Create output dirs
-    for d in [train_img_dir, train_mask_dir, val_img_dir, val_mask_dir]:
-        d.mkdir(parents=True, exist_ok=True)
-
-    # Group by object ID
-    object_groups = defaultdict(list)
-
-    for img_path in img_dir.glob("*.jpg"):
-        stem = img_path.stem  # e.g. 0cdf5b5d0ce1_01
-        object_id = stem.split("_")[0]
-
-        mask_name = stem + "_mask.gif"
-        mask_path = mask_dir / mask_name
-
-        if mask_path.exists():
-            object_groups[object_id].append((img_path, mask_path))
-
-    # Shuffle object IDs
-    object_ids = list(object_groups.keys())
-    random.shuffle(object_ids)
-
-    # Split objects
-    val_size = int(len(object_ids) * split)
-    val_ids = set(object_ids[:val_size])
-    # train_ids = set(object_ids[val_size:])
-
-    # Assign splits
-    for obj_id, pairs in object_groups.items():
-        if obj_id in val_ids:
-            copy_pairs(pairs, val_img_dir, val_mask_dir)
-        else:
-            copy_pairs(pairs, train_img_dir, train_mask_dir)
-
-
 # Copy files
 def copy_pairs(pairs, img_out, mask_out):
     for img_path, mask_path in pairs:
         (img_out / img_path.name).symlink_to(img_path.resolve())
         (mask_out / mask_path.name).symlink_to(mask_path.resolve())
+
+
+def merge_city_scapes_dataset(img_dir_root: str, label_dir_root: str, sub_dirs: list[str], img_dest_dir: str, label_dest_dir: str) -> None:
+    """
+    merges the entire cityscapes-dataset into one single big dataset
+
+    note, that no files are copied but links to the original files are created to prevent overbloating
+
+    Args:
+        img_dir_root (str): root of the img-dirs, should be for example "data/cityScapes/leftImg8bit/"
+        label_dir_root (str): root of the label-dirs, should be for example "data/cityScapes/gtFine/"
+        sub_dirs (list[str]): list of directories where images/labes are inside of the root-dirs, an entry is for example "train/aachen/"
+
+        img_dest_dir (str): directory where the images should be, once the merge is finished
+        label_dest_dir (str): directory where the labels should be, once the merge is finished
+    """
+
+    # make sure the destination directories exist
+    Path(img_dest_dir).mkdir(parents=True, exist_ok=True)
+    Path(label_dest_dir).mkdir(parents=True, exist_ok=True)
+
+    # go through all sub-directories
+    for sub_dir in sub_dirs:
+        
+        for img_file in os.listdir(img_dir_root + sub_dir):
+            label_file = img_file.replace("leftImg8bit.png", "gtFine_labelIds.png")
+            # print(img_file, "  ", label_file)
+
+            # only use this image if the label also exists
+            if os.path.exists(label_dir_root + sub_dir + label_file):
+                img_file_path = Path(img_dir_root + sub_dir + img_file)
+                label_file_path = Path(label_dir_root + sub_dir + label_file)
+
+                (Path(img_dest_dir) / img_file).symlink_to(img_file_path.resolve())
+                (Path(label_dest_dir) / label_file).symlink_to(label_file_path.resolve())
+            else:
+                print(f"[ERROR] could not find labels for {sub_dir}{img_file}")
 

@@ -8,7 +8,7 @@ from model import UNET
 from utils import (
     load_checkpoint,
     save_checkpoint,
-    get_loaders,
+    get_loaders_cityscapes as get_loaders,
     check_accuracy,
     save_predictions_as_imgs,
 )
@@ -17,8 +17,8 @@ from utils import (
 LEARNING_RATE = 1e-4
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 BATCH_SIZE = 16
-NUM_EPOCHS = 3
-NUM_WORKERS = 2
+NUM_EPOCHS = 20
+NUM_WORKERS = 12
 IMAGE_HEIGHT = 160  # 1280 originally
 IMAGE_WIDTH = 240  # 1918 originally
 PIN_MEMORY = True
@@ -51,7 +51,7 @@ def train_fn(loader, model, optimizer, loss_fn, scaler):
         loop.set_postfix(loss=loss.item())
 
 
-def main():
+if __name__ == "__main__":
 
     train_transform = A.Compose(
         [
@@ -80,7 +80,7 @@ def main():
         ],
     )
 
-    model = UNET(in_channels=3, out_channels=1).to(DEVICE)
+    model = UNET(in_channels=3, out_channels=1, features=[64, 128, 256, 512, 1024,]).to(DEVICE)
     loss_fn = nn.BCEWithLogitsLoss()
     optimizer = optim.Adam(model.parameters(), lr=LEARNING_RATE)
 
@@ -120,7 +120,3 @@ def main():
     save_predictions_as_imgs(
         val_loader, model, folder="saved_images/", device=DEVICE
     )
-
-
-if __name__ == "__main__":
-    main()
