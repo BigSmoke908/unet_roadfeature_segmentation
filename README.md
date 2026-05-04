@@ -51,3 +51,11 @@ This is a selection of the label IDs used in the CityScapes-Dataset
  - vegetation: 21
  - person: 24
 
+
+#### Einrichten
+
+ - beide .zip-Files herunterladen und entpacken von [hier](https://cloud.sonia.de/apps/files/files/10767753?dir=/autonomesFahrenDatensaetze/cityScapes)
+ - einen Order `src/data/cityScapes/` anlegen
+ - beide entpackten Ordner darin platzieren
+ - `test.py` ausführen, um die Verlinkungen für das Training zu erstellen + den Train/Validate Split zu erzeugen
+
