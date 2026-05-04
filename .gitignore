@@ -3,3 +3,5 @@ data/
 src/saved_images/
 
 **/__pycache__/
+
+.vscode/
