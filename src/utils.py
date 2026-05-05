@@ -70,13 +70,13 @@ def get_loaders_cityscapes(
         val_transform,
         num_workers=12,
         pin_memory=True,
+        rel_classes=[CityScapesDataset.CAR],
 ):
-    rel_class = CityScapesDataset.CAR
 
     train_ds = CityScapesDataset(
         train_dir,
         train_maskdir,
-        relevant_class=rel_class,
+        relevant_classes=rel_classes,
         transform=train_transform,
     )
     train_loader = DataLoader(
@@ -90,7 +90,7 @@ def get_loaders_cityscapes(
     val_ds = CityScapesDataset(
         val_dir,
         val_maskdir,
-        relevant_class=rel_class,
+        relevant_classes=rel_classes,
         transform=val_transform,
     )
     val_loader = DataLoader(
@@ -112,7 +112,7 @@ def check_accuracy(loader, model, device="cuda"):
     with torch.no_grad():
         for x, y in loader:
             x = x.to(device)
-            y = y.to(device).unsqueeze(1)
+            y = y.to(device)
             preds = torch.sigmoid(model(x))
             preds = (preds > 0.5).float()
             num_correct += (preds == y).sum()
@@ -139,7 +139,7 @@ def save_predictions_as_imgs(
         torchvision.utils.save_image(
             preds, f"{folder}/pred_{idx}.png"
         )
-        torchvision.utils.save_image(y.unsqueeze(1), f"{folder}{idx}.png")
+        torchvision.utils.save_image(y, f"{folder}{idx}.png")
 
     model.train()
 

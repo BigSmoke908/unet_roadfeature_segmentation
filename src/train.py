@@ -8,17 +8,20 @@ from model import UNET
 from utils import (
     load_checkpoint,
     save_checkpoint,
-    get_loaders_cityscapes as get_loaders,
+    get_loaders,
+    get_loaders_cityscapes,
     check_accuracy,
     save_predictions_as_imgs,
 )
+from dataset import CityScapesDataset
 
 # Hyperparameters etc.
 LEARNING_RATE = 1e-4
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 BATCH_SIZE = 16
-NUM_EPOCHS = 20
-NUM_WORKERS = 12
+NUM_EPOCHS = 1
+NUM_WORKERS = 8
+CLASSES = [CityScapesDataset.CAR, CityScapesDataset.PERSON]
 IMAGE_HEIGHT = 160  # 1280 originally
 IMAGE_WIDTH = 240  # 1918 originally
 PIN_MEMORY = True
@@ -34,7 +37,7 @@ def train_fn(loader, model, optimizer, loss_fn, scaler):
 
     for batch_idx, (data, targets) in enumerate(loop):
         data = data.to(device=DEVICE)
-        targets = targets.float().unsqueeze(1).to(device=DEVICE)
+        targets = targets.float().to(device=DEVICE)
 
         # forward
         with torch.cuda.amp.autocast():
@@ -80,11 +83,11 @@ if __name__ == "__main__":
         ],
     )
 
-    model = UNET(in_channels=3, out_channels=1, features=[64, 128, 256, 512, 1024,]).to(DEVICE)
+    model = UNET(in_channels=3, out_channels=len(CLASSES), features=[64,]).to(DEVICE)
     loss_fn = nn.BCEWithLogitsLoss()
     optimizer = optim.Adam(model.parameters(), lr=LEARNING_RATE)
 
-    train_loader, val_loader = get_loaders(
+    train_loader, val_loader = get_loaders_cityscapes(
         TRAIN_IMG_DIR,
         TRAIN_MASK_DIR,
         VAL_IMG_DIR,
@@ -94,6 +97,7 @@ if __name__ == "__main__":
         val_transforms,
         NUM_WORKERS,
         PIN_MEMORY,
+        rel_classes=CLASSES,
     )
 
     if LOAD_MODEL:
