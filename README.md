@@ -59,3 +59,17 @@ This is a selection of the label IDs used in the CityScapes-Dataset
  - beide entpackten Ordner darin platzieren
  - `test.py` ausführen, um die Verlinkungen für das Training zu erstellen + den Train/Validate Split zu erzeugen
 
+
+
+### Custom Dataset
+
+#### Labeln
+
+Die Bilder sollten sich in [images](src/data/custom/images/) befinden, daneben die Masken in [masks](src/data/custom/masks/).
+
+Das Labeln mit `labelme` kann über `uv tool run labelme` gestartet werden. Als Input und Outputordnern sollten die beiden oben genannten Ordner gewählt werden. Die Group-IDs für die Klassen sollten folgendermaßen gesetzt werden:
+
+TODO
+
+Nach dem Labeln müssen die `.json` Masken in `.png` Masken konvertiert werden. Dafür kann dieses [Python-Script](src/labelme_json_to_png.py) verwendet werden.
+

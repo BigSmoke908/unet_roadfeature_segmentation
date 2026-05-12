@@ -10,6 +10,7 @@ dependencies = [
     "torch",
     "torchvision",
     "matplotlib>=3.10.9",
+    "labelme>=6.2.0",
 ]
 
 
