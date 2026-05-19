@@ -69,7 +69,16 @@ Die Bilder sollten sich in [images](src/data/custom/images/) befinden, daneben d
 
 Das Labeln mit `labelme` kann über `uv tool run labelme` gestartet werden. Als Input und Outputordnern sollten die beiden oben genannten Ordner gewählt werden. Die Group-IDs für die Klassen sollten folgendermaßen gesetzt werden:
 
-TODO
+1. side_line
+2. middle_line (durchgezogen)
+3. middle_line_dashed
+4. crosswalk
+5. left_arrow
+6. right_arrow
+7. stop_line
+8. restricted_area
+9. parking_area
+10. mixed_middle_line 
 
 Nach dem Labeln müssen die `.json` Masken in `.png` Masken konvertiert werden. Dafür kann dieses [Python-Script](src/labelme_json_to_png.py) verwendet werden.
 
