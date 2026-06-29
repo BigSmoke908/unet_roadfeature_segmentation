@@ -1,7 +1,8 @@
+import json
 import torch
 import albumentations as A
 from albumentations.pytorch import ToTensorV2
-from tqdm import tqdm
+from tqdm import tqdm, trange
 import torch.nn as nn
 import torch.optim as optim
 from model import UNET
@@ -11,19 +12,34 @@ from utils import (
     save_checkpoint,
     get_loaders,
     get_loaders_cityscapes,
+    get_loaders_custom_dataset,
     check_accuracy,
     save_predictions_as_imgs,
 )
-from dataset import CityScapesDataset
+from dataset import CustomDataset, CityScapesDataset
 
 # Hyperparameters etc.
 MODEL_TYPE = "fast_scnn"  # "unet" or "fast_scnn"
 LEARNING_RATE = 1e-4
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 BATCH_SIZE = 16
-NUM_EPOCHS = 1
+NUM_EPOCHS = 200
 NUM_WORKERS = 8
-CLASSES = [CityScapesDataset.CAR, CityScapesDataset.PERSON]
+CLASSES = [
+    CustomDataset.SIDE_LINE,
+    # CustomDataset.MIDDLE_LINE,
+    CustomDataset.MIDDLE_LINE_DASHED,
+    # CustomDataset.CROSSWALK,
+    # CustomDataset.LEFT_ARROW,
+    # CustomDataset.RIGHT_ARROW,
+    CustomDataset.STOP_LINE,
+    # CustomDataset.RESTRICTED_AREA,
+    # CustomDataset.PARKING_AREA,
+    # CustomDataset.MIXED_MIDDLE_LINE,
+    # CustomDataset.SPEED_LIMIT_30,
+    # CustomDataset.SPEED_LIMIT_50,
+]
+# CLASSES = [CityScapesDataset.CAR]
 IMAGE_HEIGHT = 160  # 1280 originally
 IMAGE_WIDTH = 240  # 1918 originally
 PIN_MEMORY = True
@@ -101,7 +117,7 @@ if __name__ == "__main__":
     loss_fn = nn.BCEWithLogitsLoss()
     optimizer = optim.Adam(model.parameters(), lr=LEARNING_RATE)
 
-    train_loader, val_loader = get_loaders_cityscapes(
+    train_loader, val_loader = get_loaders_custom_dataset(
         TRAIN_IMG_DIR,
         TRAIN_MASK_DIR,
         VAL_IMG_DIR,
@@ -118,23 +134,28 @@ if __name__ == "__main__":
         load_checkpoint(torch.load(CHECKPOINT_FILES[MODEL_TYPE], map_location=torch.device('cpu')), model)
 
 
-    check_accuracy(val_loader, model, device=DEVICE)
+    log = []
+    log.append(check_accuracy(val_loader, model, device=DEVICE))
     scaler = torch.cuda.amp.GradScaler()
 
-    # for epoch in range(NUM_EPOCHS):
-    #     train_fn(train_loader, model, optimizer, loss_fn, scaler)
+    for epoch in range(NUM_EPOCHS):
+        train_fn(train_loader, model, optimizer, loss_fn, scaler)
 
-    #     # save model
-    #     checkpoint = {
-    #         "state_dict": model.state_dict(),
-    #         "optimizer":optimizer.state_dict(),
-    #     }
+        # save model
+        checkpoint = {
+            "state_dict": model.state_dict(),
+            "optimizer":optimizer.state_dict(),
+        }
 
-    #     # check accuracy
-    #     check_accuracy(val_loader, model, device=DEVICE)
-    
-    # save_checkpoint(checkpoint, filename=CHECKPOINT_FILES[MODEL_TYPE])
-    # # print some examples to a folder
-    # save_predictions_as_imgs(
-    #     val_loader, model, folder="saved_images/", device=DEVICE
-    # )
+        # check accuracy)
+        print(f"Epoch: {epoch}", end="")
+        log.append(check_accuracy(val_loader, model, device=DEVICE))
+
+    # save log
+    open("log.json", "+w").write(json.dumps(log, indent=2))
+
+    save_checkpoint(checkpoint, filename=CHECKPOINT_FILES[MODEL_TYPE])
+    # print some examples to a folder
+    save_predictions_as_imgs(
+        val_loader, model, folder="saved_images/", device=DEVICE
+    )

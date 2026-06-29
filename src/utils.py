@@ -1,6 +1,6 @@
 import torch
 import torchvision
-from dataset import CarvanaDataset, CityScapesDataset
+from dataset import CarvanaDataset, CityScapesDataset, CustomDataset
 from torch.utils.data import DataLoader
 import random
 from pathlib import Path
@@ -103,6 +103,49 @@ def get_loaders_cityscapes(
     return train_loader, val_loader
 
 
+def get_loaders_custom_dataset(
+        train_dir,
+        train_maskdir,
+        val_dir,
+        val_maskdir,
+        batch_size,
+        train_transform,
+        val_transform,
+        num_workers=12,
+        pin_memory=True,
+        rel_classes=[CustomDataset.MIDDLE_LINE_DASHED],
+):
+
+    train_ds = CustomDataset(
+        train_dir,
+        train_maskdir,
+        relevant_classes=rel_classes,
+        transform=train_transform,
+    )
+    train_loader = DataLoader(
+        train_ds,
+        batch_size=batch_size,
+        num_workers=num_workers,
+        pin_memory=pin_memory,
+        shuffle=True,
+    )
+
+    val_ds = CustomDataset(
+        val_dir,
+        val_maskdir,
+        relevant_classes=rel_classes,
+        transform=val_transform,
+    )
+    val_loader = DataLoader(
+        val_ds,
+        batch_size=batch_size,
+        num_workers=num_workers,
+        pin_memory=pin_memory,
+        shuffle=False,
+    )
+    return train_loader, val_loader
+
+
 def check_accuracy(loader, model, device="cuda"):
     num_correct = 0
     num_pixels = 0
@@ -126,6 +169,7 @@ def check_accuracy(loader, model, device="cuda"):
     )
     print(f"Dice score: {dice_score/len(loader)}")
     model.train()
+    return {"accuracy": float(num_correct/num_pixels*100), "dice_score": float(dice_score/len(loader)),}
 
 def save_predictions_as_imgs(
     loader, model, folder="saved_images/", device="cuda"

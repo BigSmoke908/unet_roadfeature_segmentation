@@ -8,8 +8,20 @@ from pathlib import Path
 
 # TODO put real classes here/decide labels for that
 CLASS_MAP = {
-    "_background_": 0,
-    "car": 255,
+    # "_background_": 0,
+    # "car": 255,
+    "side_line" :  1,
+    "middle_line":  2,
+    "middle_line_dashed" :  3,
+    "crosswalk": 4,
+    "left_arrow": 5,
+    "right_arrow": 6,
+    "stop_line": 7,
+    "restricted_area": 8,
+    "parking_area": 9,
+    "mixed_middle_line" : 10,
+    "speed_limit_30": 11,
+    "speed_limit_50": 12,
 }
 
 
@@ -50,8 +62,8 @@ def convert_labels(json_dir: str="data/custom/masks"):
     for json_file in json_files:
         try:
             process_json(json_file)
-        except:
-            pass
+        except Exception as ex:
+            print(ex)
 
 
 

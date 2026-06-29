@@ -45,7 +45,7 @@ class CustomDataset(Dataset):
     SPEED_LIMIT_30=11
     SPEED_LIMIT_50=12
 
-    def __init__ (self, image_dir, mask_dir, transform=None, relevant_classes=[CAR]):
+    def __init__ (self, image_dir, mask_dir, transform=None, relevant_classes=[MIDDLE_LINE_DASHED, STOP_LINE,]):
         self.image_dir = image_dir
         self.mask_dir = mask_dir
         self.transform = transform
@@ -57,7 +57,7 @@ class CustomDataset(Dataset):
     
     def __getitem__(self, index):
         img_path = os.path.join(self.image_dir, self.images[index])
-        mask_path = os.path.join(self.mask_dir, self.images[index].replace("leftImg8bit.png", "gtFine_labelIds.png"))
+        mask_path = os.path.join(self.mask_dir, self.images[index].replace(".jpg", ".png"))
         
         image = np.array(Image.open(img_path).convert("RGB"))
         label_map = np.array(Image.open(mask_path), dtype=np.float32)
@@ -74,15 +74,13 @@ class CustomDataset(Dataset):
         return image, masks
 
     def show_image_with_mask(self, index, alpha=.3):
-        img, mask = self[index]
+        img, masks = self[index]
 
         plt.imshow(img)
-        plt.imshow(mask, alpha=alpha)
+        for mask in masks:
+            plt.imshow(mask, alpha=alpha)
         plt.show()
 
-
-
-    print(len(ds))
     
 class CityScapesDataset(Dataset):
     ROAD = 7
@@ -133,39 +131,12 @@ if __name__ == "__main__":
     from matplotlib import pyplot as plt
     import numpy as np
     import json
-    ds = CityScapesDataset(
-        "data/cityScapes/leftImg8bit/train/aachen/",
-        "data/cityScapes/gtFine/train/aachen/",
+    ds = CustomDataset(
+        "data/train_images",
+        "data/train_masks",
+        relevant_classes=[CustomDataset.MIDDLE_LINE_DASHED, CustomDataset.STOP_LINE, CustomDataset.SIDE_LINE]
     )
 
     print(len(ds))
-
-    # img_dir = "data/cityScapes/leftImg8bit/train/aachen/"
-    # mask_dir = "data/cityScapes/gtFine/train/aachen/"
-
-    # mask_file = "aachen_000000_000019_gtFine_color.png"
-    # mask_ids_file = "aachen_000000_000019_gtFine_instanceIds.png"
-    # maks_label_ids_file = "aachen_000000_000019_gtFine_labelIds.png"
-    # mask_polygons_file = "aachen_000000_000019_gtFine_polygons.json"
-
-    # img_file = "aachen_000000_000019_leftImg8bit.png"
-
-    # polygons_file_content = json.load(open(mask_dir + mask_polygons_file))
-    # object_types = set(o["label"] for o in polygons_file_content["objects"])
-    
-    # for label in object_types:
-    #     img = Image.open(img_dir + img_file)
-    #     mask = Image.open(mask_dir + maks_label_ids_file)
-    #     print(np.array(mask))
-    #     # plt.imshow(img)
-    #     plt.imshow(mask)
-    #     # plt.imshow(mask, alpha=.3)
-
-    #     for obj in polygons_file_content["objects"]:
-    #         if obj["label"] == label:
-    #             plt.scatter([x[0] for x in obj["polygon"]], [y[1] for y in obj["polygon"]], s=5, label=obj["label"])
-    #     print(label)
-    #     # plt.legend()
-    #     # plt.tight_layout()
-    #     plt.show()
+    ds.show_image_with_mask(0)
 

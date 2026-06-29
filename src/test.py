@@ -62,7 +62,14 @@ def prepare_cityScapes_dataset():
 
 
 if __name__ == "__main__":
-    prepare_cityScapes_dataset()
+    # prepare_cityScapes_dataset()
+    train_val_split(
+        "data/custom/images/",
+        "data/custom/masks/",
+        # img_suffix="leftImg8bit.png",
+        # mask_suffix="gtFine_labelIds.png",
+        mask_suffix=".png",
+    )
 
 
 
