@@ -79,6 +79,7 @@ Das Labeln mit `labelme` kann über `uv tool run labelme` gestartet werden. Als 
 8. restricted_area
 9. parking_area
 10. mixed_middle_line 
-
+11. speed_limit_30
+12. speed_limit_50
 Nach dem Labeln müssen die `.json` Masken in `.png` Masken konvertiert werden. Dafür kann dieses [Python-Script](src/labelme_json_to_png.py) verwendet werden.
 
