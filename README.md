@@ -73,3 +73,13 @@ TODO
 
 Nach dem Labeln müssen die `.json` Masken in `.png` Masken konvertiert werden. Dafür kann dieses [Python-Script](src/labelme_json_to_png.py) verwendet werden.
 
+
+## Modellarchitektur
+
+Es stehen zwei Modellarchitekturen zur Verfügung:
+
+ - `UNET` ([src/model.py](src/model.py))
+ - `FastSCNN` ([src/fast_scnn_model.py](src/fast_scnn_model.py)), portiert aus [Fast-SCNN-pytorch](https://github.com/Tramac/Fast-SCNN-pytorch) und auf einen einzelnen Tensor-Output (statt Tuple mit optionalem Aux-Output) vereinfacht, damit es zum bestehenden Trainings-/Eval-Code passt
+
+Welches Modell trainiert/geladen wird, steuert die Konstante `MODEL_TYPE` in [src/train.py](src/train.py) (`"unet"` oder `"fast_scnn"`). Beide Modelle haben eigene Checkpoint-Dateien (siehe `CHECKPOINT_FILES` in [src/train.py](src/train.py)).
+

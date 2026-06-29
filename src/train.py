@@ -5,6 +5,7 @@ from tqdm import tqdm
 import torch.nn as nn
 import torch.optim as optim
 from model import UNET
+from fast_scnn_model import FastSCNN
 from utils import (
     load_checkpoint,
     save_checkpoint,
@@ -16,6 +17,7 @@ from utils import (
 from dataset import CityScapesDataset
 
 # Hyperparameters etc.
+MODEL_TYPE = "fast_scnn"  # "unet" or "fast_scnn"
 LEARNING_RATE = 1e-4
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 BATCH_SIZE = 16
@@ -30,6 +32,18 @@ TRAIN_IMG_DIR = "data/train_images/"
 TRAIN_MASK_DIR = "data/train_masks/"
 VAL_IMG_DIR = "data/val_images/"
 VAL_MASK_DIR = "data/val_masks/"
+CHECKPOINT_FILES = {
+    "unet": "checkpoints/unet_checkpoint.pth.tar",
+    "fast_scnn": "checkpoints/fast_scnn_checkpoint.pth.tar",
+}
+
+
+def build_model(model_type):
+    if model_type == "unet":
+        return UNET(in_channels=3, out_channels=len(CLASSES), features=[64, 128, 256, 512, 1024])
+    if model_type == "fast_scnn":
+        return FastSCNN(num_classes=len(CLASSES))
+    raise ValueError(f"Unknown model type: {model_type}")
 
 
 def train_fn(loader, model, optimizer, loss_fn, scaler):
@@ -83,7 +97,7 @@ if __name__ == "__main__":
         ],
     )
 
-    model = UNET(in_channels=3, out_channels=len(CLASSES), features=[64,]).to(DEVICE)
+    model = build_model(MODEL_TYPE).to(DEVICE)
     loss_fn = nn.BCEWithLogitsLoss()
     optimizer = optim.Adam(model.parameters(), lr=LEARNING_RATE)
 
@@ -101,26 +115,26 @@ if __name__ == "__main__":
     )
 
     if LOAD_MODEL:
-        load_checkpoint(torch.load("my_checkpoint.pth.tar"), model)
+        load_checkpoint(torch.load(CHECKPOINT_FILES[MODEL_TYPE], map_location=torch.device('cpu')), model)
 
 
     check_accuracy(val_loader, model, device=DEVICE)
     scaler = torch.cuda.amp.GradScaler()
 
-    for epoch in range(NUM_EPOCHS):
-        train_fn(train_loader, model, optimizer, loss_fn, scaler)
+    # for epoch in range(NUM_EPOCHS):
+    #     train_fn(train_loader, model, optimizer, loss_fn, scaler)
 
-        # save model
-        checkpoint = {
-            "state_dict": model.state_dict(),
-            "optimizer":optimizer.state_dict(),
-        }
+    #     # save model
+    #     checkpoint = {
+    #         "state_dict": model.state_dict(),
+    #         "optimizer":optimizer.state_dict(),
+    #     }
 
-        # check accuracy
-        check_accuracy(val_loader, model, device=DEVICE)
+    #     # check accuracy
+    #     check_accuracy(val_loader, model, device=DEVICE)
     
-    save_checkpoint(checkpoint)
-    # print some examples to a folder
-    save_predictions_as_imgs(
-        val_loader, model, folder="saved_images/", device=DEVICE
-    )
+    # save_checkpoint(checkpoint, filename=CHECKPOINT_FILES[MODEL_TYPE])
+    # # print some examples to a folder
+    # save_predictions_as_imgs(
+    #     val_loader, model, folder="saved_images/", device=DEVICE
+    # )
