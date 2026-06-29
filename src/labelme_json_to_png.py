@@ -48,7 +48,11 @@ def convert_labels(json_dir: str="data/custom/masks"):
         return
 
     for json_file in json_files:
-        process_json(json_file)
+        try:
+            process_json(json_file)
+        except:
+            pass
+
 
 
 if __name__ == "__main__":
