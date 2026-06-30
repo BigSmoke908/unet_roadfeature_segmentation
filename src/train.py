@@ -5,10 +5,8 @@ from albumentations.pytorch import ToTensorV2
 from tqdm import tqdm, trange
 import torch.nn as nn
 import torch.optim as optim
-from models import UNET, FastSCNN, UnetSMP
+from models import get_model_by_type, save_model
 from utils import (
-    load_checkpoint,
-    save_checkpoint,
     get_loaders,
     get_loaders_cityscapes,
     get_loaders_custom_dataset,
@@ -22,7 +20,7 @@ MODEL_TYPE = "unet_smp"  # "unet" or "fast_scnn" or "unet_smp"
 LEARNING_RATE = 1e-4
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 BATCH_SIZE = 16
-NUM_EPOCHS = 200
+NUM_EPOCHS = 10
 NUM_WORKERS = 8
 CLASSES = [
     CustomDataset.SIDE_LINE,
@@ -52,16 +50,6 @@ CHECKPOINT_FILES = {
     "fast_scnn": "checkpoints/fast_scnn_checkpoint.pth.tar",
     "unet_smp": "checkpoints/unet_smp_checkpoint.pth.tar",
 }
-
-
-def build_model(model_type):
-    if model_type == "unet":
-        return UNET(in_channels=3, out_channels=len(CLASSES), features=[64, 128, 256, 512, 1024])
-    elif model_type == "fast_scnn":
-        return FastSCNN(num_classes=len(CLASSES))
-    elif model_type == "unet_smp":
-        return UnetSMP(out_channels=len(CLASSES))
-    raise ValueError(f"Unknown model type: {model_type}")
 
 
 def train_fn(loader, model, optimizer, loss_fn, scaler, tqdm_visualizer=None, postfix=None):
@@ -125,7 +113,11 @@ if __name__ == "__main__":
         ],
     )
 
-    model = build_model(MODEL_TYPE).to(DEVICE)
+    if not LOAD_MODEL:
+        model = get_model_by_type(MODEL_TYPE, len(CLASSES))
+    else:
+        model = get_model_by_type(MODEL_TYPE, len(CLASSES), checkpoint=CHECKPOINT_FILES[MODEL_TYPE])
+
     loss_fn = nn.BCEWithLogitsLoss()
     optimizer = optim.Adam(model.parameters(), lr=LEARNING_RATE)
 
@@ -141,9 +133,6 @@ if __name__ == "__main__":
         PIN_MEMORY,
         rel_classes=CLASSES,
     )
-
-    if LOAD_MODEL:
-        load_checkpoint(torch.load(CHECKPOINT_FILES[MODEL_TYPE], map_location=torch.device('cpu')), model)
 
 
     log = []
@@ -172,7 +161,7 @@ if __name__ == "__main__":
     # save log
     open("log.json", "+w").write(json.dumps(log, indent=2))
 
-    save_checkpoint(checkpoint, filename=CHECKPOINT_FILES[MODEL_TYPE])
+    save_model(checkpoint, path=CHECKPOINT_FILES[MODEL_TYPE])
     # print some examples to a folder
     save_predictions_as_imgs(
         val_loader, model, folder="saved_images/", device=DEVICE

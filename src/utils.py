@@ -8,16 +8,6 @@ from collections import defaultdict
 import os
 
 
-def save_checkpoint(state, filename="my_checkpoint.pth.tar"):
-    print("=> Saving checkpoint")
-    torch.save(state, filename)
-
-
-def load_checkpoint(checkpoint, model):
-    print("=> Loading checkpoint")
-    model.load_state_dict(checkpoint["state_dict"])
-
-
 def get_loaders(
     train_dir,
     train_maskdir,
