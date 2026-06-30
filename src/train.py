@@ -5,8 +5,8 @@ from albumentations.pytorch import ToTensorV2
 from tqdm import tqdm, trange
 import torch.nn as nn
 import torch.optim as optim
-from model import UNET
-from fast_scnn_model import FastSCNN
+from models.unet import UNET
+from models.fast_scnn import FastSCNN
 from utils import (
     load_checkpoint,
     save_checkpoint,
