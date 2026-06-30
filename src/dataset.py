@@ -4,6 +4,7 @@ from torch.utils.data import Dataset
 import numpy as np
 import torch
 from matplotlib import pyplot as plt
+import matplotlib.patches as mpatches
 
 
 class CarvanaDataset(Dataset):
@@ -74,11 +75,29 @@ class CustomDataset(Dataset):
         return image, masks
 
     def show_image_with_mask(self, index, alpha=.3):
+        colors = [
+            (255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0), (255, 0, 255),
+            (0, 255, 255), (255, 128, 0), (128, 0, 255), (0, 128, 128), (128, 128, 0),
+        ]
+
         img, masks = self[index]
 
         plt.imshow(img)
-        for mask in masks:
-            plt.imshow(mask, alpha=alpha)
+        handles = []
+        for i, mask in enumerate(masks):
+            color = colors[i % len(colors)]
+            color_block = np.ones((*mask.shape, 3)) * np.array(color) / 255.0
+
+            plt.imshow(color_block, alpha=mask * alpha)
+
+            class_id = self.relevant_classes[i]
+            label = next(
+                (name for name, value in vars(type(self)).items() if value == class_id and name.isupper()),
+                str(class_id),
+            )
+            handles.append(mpatches.Patch(color=np.array(color) / 255.0, label=label))
+
+        plt.legend(handles=handles, loc="upper right")
         plt.show()
 
     
@@ -134,9 +153,10 @@ if __name__ == "__main__":
     ds = CustomDataset(
         "data/train_images",
         "data/train_masks",
-        relevant_classes=[CustomDataset.MIDDLE_LINE_DASHED, CustomDataset.STOP_LINE, CustomDataset.SIDE_LINE]
+        relevant_classes=[CustomDataset.CROSSWALK, CustomDataset.MIDDLE_LINE_DASHED, CustomDataset.STOP_LINE, CustomDataset.SIDE_LINE]
     )
 
     print(len(ds))
-    ds.show_image_with_mask(0)
+    for i in range(len(ds)):
+        ds.show_image_with_mask(i)
 

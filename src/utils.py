@@ -146,7 +146,7 @@ def get_loaders_custom_dataset(
     return train_loader, val_loader
 
 
-def check_accuracy(loader, model, device="cuda"):
+def check_accuracy(loader, model, device="cuda", do_print=True):
     num_correct = 0
     num_pixels = 0
     dice_score = 0
@@ -164,10 +164,11 @@ def check_accuracy(loader, model, device="cuda"):
                 (preds + y).sum() + 1e-8
             )
 
-    print(
-        f"Got {num_correct}/{num_pixels} with acc {num_correct/num_pixels*100:.2f}"
-    )
-    print(f"Dice score: {dice_score/len(loader)}")
+    if do_print:
+        print(
+            f"Got {num_correct}/{num_pixels} with acc {num_correct/num_pixels*100:.2f}"
+        )
+        print(f"Dice score: {dice_score/len(loader)}")
     model.train()
     return {"accuracy": float(num_correct/num_pixels*100), "dice_score": float(dice_score/len(loader)),}
 

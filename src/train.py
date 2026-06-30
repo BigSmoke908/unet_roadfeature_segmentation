@@ -62,8 +62,14 @@ def build_model(model_type):
     raise ValueError(f"Unknown model type: {model_type}")
 
 
-def train_fn(loader, model, optimizer, loss_fn, scaler):
-    loop = tqdm(loader)
+def train_fn(loader, model, optimizer, loss_fn, scaler, tqdm_visualizer=None, postfix=None):
+    if tqdm_visualizer is None:
+        loop = tqdm(loader)
+    else:
+        loop = loader
+
+    if postfix is None:
+        postfix = {}
 
     for batch_idx, (data, targets) in enumerate(loop):
         data = data.to(device=DEVICE)
@@ -81,7 +87,11 @@ def train_fn(loader, model, optimizer, loss_fn, scaler):
         scaler.update()
 
         # update tqdm loop
-        loop.set_postfix(loss=loss.item())
+        postfix["loss"] = loss.item()
+        if tqdm_visualizer is None:
+            loop.set_postfix(**postfix)
+        else:
+            tqdm_visualizer.set_postfix(**postfix)
 
 
 if __name__ == "__main__":
@@ -138,8 +148,11 @@ if __name__ == "__main__":
     log.append(check_accuracy(val_loader, model, device=DEVICE))
     scaler = torch.cuda.amp.GradScaler()
 
-    for epoch in range(NUM_EPOCHS):
-        train_fn(train_loader, model, optimizer, loss_fn, scaler)
+    loop = trange(NUM_EPOCHS)
+    postfix = {}
+
+    for epoch in loop:
+        train_fn(train_loader, model, optimizer, loss_fn, scaler, loop, postfix)
 
         # save model
         checkpoint = {
@@ -148,8 +161,11 @@ if __name__ == "__main__":
         }
 
         # check accuracy)
-        print(f"Epoch: {epoch}", end="")
-        log.append(check_accuracy(val_loader, model, device=DEVICE))
+        # print(f"Epoch: {epoch} ", end="")
+        log.append(check_accuracy(val_loader, model, device=DEVICE, do_print=False))
+        postfix["accuracy"] = log[-1]["accuracy"]
+        postfix["dice_score"] = log[-1]["dice_score"]
+        loop.set_postfix(**postfix)
 
     # save log
     open("log.json", "+w").write(json.dumps(log, indent=2))
