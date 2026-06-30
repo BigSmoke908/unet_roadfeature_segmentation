@@ -14,31 +14,16 @@ from utils import (
     save_predictions_as_imgs,
 )
 from dataset import CustomDataset, CityScapesDataset
+from const import RESOLUTION, CLASSES
 
 # Hyperparameters etc.
-MODEL_TYPE = "unet_smp"  # "unet" or "fast_scnn" or "unet_smp"
+MODEL_TYPE = "fast_scnn"  # "unet" or "fast_scnn" or "unet_smp"
 LEARNING_RATE = 1e-4
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 BATCH_SIZE = 16
-NUM_EPOCHS = 10
-NUM_WORKERS = 8
-CLASSES = [
-    CustomDataset.SIDE_LINE,
-    # CustomDataset.MIDDLE_LINE,
-    CustomDataset.MIDDLE_LINE_DASHED,
-    # CustomDataset.CROSSWALK,
-    # CustomDataset.LEFT_ARROW,
-    # CustomDataset.RIGHT_ARROW,
-    CustomDataset.STOP_LINE,
-    # CustomDataset.RESTRICTED_AREA,
-    # CustomDataset.PARKING_AREA,
-    # CustomDataset.MIXED_MIDDLE_LINE,
-    # CustomDataset.SPEED_LIMIT_30,
-    # CustomDataset.SPEED_LIMIT_50,
-]
-# CLASSES = [CityScapesDataset.CAR]
-IMAGE_HEIGHT = 160  # 1280 originally
-IMAGE_WIDTH = 240  # 1918 originally
+NUM_EPOCHS = 500
+NUM_WORKERS = 12
+
 PIN_MEMORY = True
 LOAD_MODEL = False
 TRAIN_IMG_DIR = "data/train_images/"
@@ -88,7 +73,7 @@ if __name__ == "__main__":
 
     train_transform = A.Compose(
         [
-            A.Resize(height=IMAGE_HEIGHT, width=IMAGE_WIDTH),
+            A.Resize(height=RESOLUTION[0], width=RESOLUTION[1]),
             A.Rotate(limit=35, p=1.0),
             A.HorizontalFlip(p=0.5),
             A.VerticalFlip(p=0.1),
@@ -103,7 +88,7 @@ if __name__ == "__main__":
 
     val_transforms = A.Compose(
         [
-            A.Resize(height=IMAGE_HEIGHT, width=IMAGE_WIDTH),
+            A.Resize(height=RESOLUTION[0], width=RESOLUTION[1]),
             A.Normalize(
                 mean=[0.0, 0.0, 0.0],
                 std=[1.0, 1.0, 1.0],
@@ -142,27 +127,28 @@ if __name__ == "__main__":
     loop = trange(NUM_EPOCHS)
     postfix = {}
 
-    for epoch in loop:
-        train_fn(train_loader, model, optimizer, loss_fn, scaler, loop, postfix)
+    try:
+        for epoch in loop:
+            train_fn(train_loader, model, optimizer, loss_fn, scaler, loop, postfix)
 
-        # save model
-        checkpoint = {
-            "state_dict": model.state_dict(),
-            "optimizer":optimizer.state_dict(),
-        }
+            # save model
+            checkpoint = {
+                "state_dict": model.state_dict(),
+                "optimizer":optimizer.state_dict(),
+            }
 
-        # check accuracy)
-        # print(f"Epoch: {epoch} ", end="")
-        log.append(check_accuracy(val_loader, model, device=DEVICE, do_print=False))
-        postfix["accuracy"] = log[-1]["accuracy"]
-        postfix["dice_score"] = log[-1]["dice_score"]
-        loop.set_postfix(**postfix)
+            # check accuracy)
+            # print(f"Epoch: {epoch} ", end="")
+            log.append(check_accuracy(val_loader, model, device=DEVICE, do_print=False))
+            postfix["accuracy"] = log[-1]["accuracy"]
+            postfix["dice_score"] = log[-1]["dice_score"]
+            loop.set_postfix(**postfix)
+    finally:
+        # save log
+        open("log.json", "+w").write(json.dumps(log, indent=2))
 
-    # save log
-    open("log.json", "+w").write(json.dumps(log, indent=2))
-
-    save_model(checkpoint, path=CHECKPOINT_FILES[MODEL_TYPE])
-    # print some examples to a folder
-    save_predictions_as_imgs(
-        val_loader, model, folder="saved_images/", device=DEVICE
-    )
+        save_model(checkpoint, path=CHECKPOINT_FILES[MODEL_TYPE])
+        # print some examples to a folder
+        save_predictions_as_imgs(
+            val_loader, model, folder="saved_images/", device=DEVICE
+        )
