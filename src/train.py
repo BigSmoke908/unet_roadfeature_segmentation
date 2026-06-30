@@ -5,8 +5,7 @@ from albumentations.pytorch import ToTensorV2
 from tqdm import tqdm, trange
 import torch.nn as nn
 import torch.optim as optim
-from models.unet import UNET
-from models.fast_scnn import FastSCNN
+from models import UNET, FastSCNN, UnetSMP
 from utils import (
     load_checkpoint,
     save_checkpoint,
@@ -19,7 +18,7 @@ from utils import (
 from dataset import CustomDataset, CityScapesDataset
 
 # Hyperparameters etc.
-MODEL_TYPE = "fast_scnn"  # "unet" or "fast_scnn"
+MODEL_TYPE = "unet_smp"  # "unet" or "fast_scnn" or "unet_smp"
 LEARNING_RATE = 1e-4
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 BATCH_SIZE = 16
@@ -51,14 +50,17 @@ VAL_MASK_DIR = "data/val_masks/"
 CHECKPOINT_FILES = {
     "unet": "checkpoints/unet_checkpoint.pth.tar",
     "fast_scnn": "checkpoints/fast_scnn_checkpoint.pth.tar",
+    "unet_smp": "checkpoints/unet_smp_checkpoint.pth.tar",
 }
 
 
 def build_model(model_type):
     if model_type == "unet":
         return UNET(in_channels=3, out_channels=len(CLASSES), features=[64, 128, 256, 512, 1024])
-    if model_type == "fast_scnn":
+    elif model_type == "fast_scnn":
         return FastSCNN(num_classes=len(CLASSES))
+    elif model_type == "unet_smp":
+        return UnetSMP(out_channels=len(CLASSES))
     raise ValueError(f"Unknown model type: {model_type}")
 
 

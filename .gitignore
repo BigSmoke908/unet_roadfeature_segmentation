@@ -5,3 +5,7 @@ src/saved_images/
 **/__pycache__/
 
 .vscode/
+
+src/checkpoints/
+
+src/log.json
