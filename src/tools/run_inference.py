@@ -9,6 +9,10 @@ from albumentations.pytorch import ToTensorV2
 from models import get_model_by_type
 from const import RESOLUTION, CLASSES
 
+"""
+this script can be used to run the model on a given video with its output overlaid on the video to visualize how well the model performs
+"""
+
 
 chkpnt = "checkpoints/unet_smp_checkpoint.pth.tar"
 colors = [(255, 0, 0), (0, 255, 0), (0, 255, 255)]

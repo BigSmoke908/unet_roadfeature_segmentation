@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 import torchvision
-from dataset import CarvanaDataset, CityScapesDataset, CustomDataset
+from datasets import CarvanaDataset, CityScapesDataset, CustomDataset
 from torch.utils.data import DataLoader
 import random
 from pathlib import Path

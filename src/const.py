@@ -1,10 +1,11 @@
 import numpy as np
-from dataset import CustomDataset
+from datasets import CustomDataset
 
 
-RESOLUTION = 320, 480
+RESOLUTION = 320, 480  # images are reduced to this resolution before being fed into the model
 
 
+# we need the classes used for training at multiple places -> this is used as a central point to define these classes
 CLASSES = [
     CustomDataset.SIDE_LINE,
     CustomDataset.MIDDLE_LINE,
@@ -28,4 +29,3 @@ COLORS = np.array([
 ])
 
 
-# side, mid dashed, stop

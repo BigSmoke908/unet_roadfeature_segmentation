@@ -13,7 +13,7 @@ from utils import (
     check_accuracy,
     save_predictions_as_imgs,
 )
-from dataset import CustomDataset, CityScapesDataset
+from datasets import CustomDataset, CityScapesDataset
 from const import RESOLUTION, CLASSES
 
 # Hyperparameters etc.
