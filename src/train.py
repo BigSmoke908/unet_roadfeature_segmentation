@@ -1,8 +1,12 @@
 import json
-import torch
 from tqdm import tqdm, trange
+
+import torch
 import torch.nn as nn
 import torch.optim as optim
+
+from segmentation_models_pytorch.losses import DiceLoss, FocalLoss
+
 from models import get_model_by_type, save_model
 from utils import (
     get_loaders,
@@ -81,7 +85,10 @@ if __name__ == "__main__":
     else:
         model = get_model_by_type(MODEL_TYPE, len(CLASSES), checkpoint=CHECKPOINT_FILES[MODEL_TYPE])
 
-    loss_fn = nn.BCEWithLogitsLoss()  # loss function to calculate current error  TODO test other functions
+    dice = DiceLoss(mode='multilabel')
+    focal = FocalLoss(mode='multilabel')
+    loss_fn = lambda pred, target: dice(pred, target) + focal(pred, target)
+
     optimizer = optim.Adam(model.parameters(), lr=LEARNING_RATE)  # optimizer to change model weights
 
     # loader to handle loading and transforming images and labels for training and validation
