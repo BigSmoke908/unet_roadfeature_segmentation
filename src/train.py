@@ -1,7 +1,5 @@
 import json
 import torch
-import albumentations as A
-from albumentations.pytorch import ToTensorV2
 from tqdm import tqdm, trange
 import torch.nn as nn
 import torch.optim as optim
@@ -13,11 +11,11 @@ from utils import (
     check_accuracy,
     save_predictions_as_imgs,
 )
-from datasets import CustomDataset, CityScapesDataset
-from const import RESOLUTION, CLASSES
+from const import CLASSES
+from augmentations import train_transform, val_transforms
 
 # Hyperparameters etc.
-MODEL_TYPE = "unet"  # "unet" or "fast_scnn" or "unet_smp"
+MODEL_TYPE = "unet_smp"  # "unet" or "fast_scnn" or "unet_smp"
 LEARNING_RATE = 1e-4
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 BATCH_SIZE = 16
@@ -77,36 +75,7 @@ def train_fn(loader, model, optimizer, loss_fn, scaler, tqdm_visualizer=None, po
 
 if __name__ == "__main__":
 
-    # scale images to the input size of the model + apply data augmentation and normalization
-    train_transform = A.Compose(
-        [
-            A.Resize(height=RESOLUTION[0], width=RESOLUTION[1]),
-            A.Rotate(limit=35, p=1.0),
-            A.HorizontalFlip(p=0.5),
-            A.VerticalFlip(p=0.1),
-            A.Normalize(
-                mean=[0.0, 0.0, 0.0],
-                std=[1.0, 1.0, 1.0],
-                max_pixel_value=255.0,
-            ),
-            ToTensorV2(),
-        ],
-    )
-
-    # the validation images should only be resized and normalized
-    val_transforms = A.Compose(
-        [
-            A.Resize(height=RESOLUTION[0], width=RESOLUTION[1]),
-            A.Normalize(
-                mean=[0.0, 0.0, 0.0],
-                std=[1.0, 1.0, 1.0],
-                max_pixel_value=255.0,
-            ),
-            ToTensorV2(),
-        ],
-    )
-
-    # load weight if LOAD_MODEL is set, otherwise just create a new model with new weights
+    # load weights if LOAD_MODEL is set, otherwise just create a new model with new weights
     if not LOAD_MODEL:
         model = get_model_by_type(MODEL_TYPE, len(CLASSES))
     else:
