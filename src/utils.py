@@ -164,8 +164,6 @@ def get_loaders_custom_dataset(
 def check_accuracy(loader, model, device="cuda", do_print=True):
     '''
     is called after every epoch to evaluate the model
-
-    TODO: should be expanded to evaluate performance for every class separatly
     '''
 
     num_correct = 0
