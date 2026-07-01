@@ -75,27 +75,18 @@ class CustomDataset(Dataset):
         return image, masks
 
     def show_image_with_mask(self, index, alpha=.3):
-        colors = [
-            (255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0), (255, 0, 255),
-            (0, 255, 255), (255, 128, 0), (128, 0, 255), (0, 128, 128), (128, 128, 0),
-        ]
+        from const import COLORS  # has to be imported here to avoid circular import (this methode is only called when testing -> performance shouldnt be an issue anyways)
 
         img, masks = self[index]
 
         plt.imshow(img)
         handles = []
         for i, mask in enumerate(masks):
-            color = colors[i % len(colors)]
+            color = COLORS[i % len(COLORS)]
             color_block = np.ones((*mask.shape, 3)) * np.array(color) / 255.0
 
             plt.imshow(color_block, alpha=mask * alpha)
-
-            class_id = self.relevant_classes[i]
-            label = next(
-                (name for name, value in vars(type(self)).items() if value == class_id and name.isupper()),
-                str(class_id),
-            )
-            handles.append(mpatches.Patch(color=np.array(color) / 255.0, label=label))
+            handles.append(mpatches.Patch(color=np.array(color) / 255.0))
 
         plt.legend(handles=handles, loc="upper right")
         plt.show()

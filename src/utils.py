@@ -1,11 +1,14 @@
+import numpy as np
 import torch
 import torchvision
 from dataset import CarvanaDataset, CityScapesDataset, CustomDataset
 from torch.utils.data import DataLoader
 import random
 from pathlib import Path
-from collections import defaultdict
 import os
+import random
+from pathlib import Path
+from const import COLORS
 
 
 def get_loaders(
@@ -171,16 +174,33 @@ def save_predictions_as_imgs(
         with torch.no_grad():
             preds = torch.sigmoid(model(x))
             preds = (preds > 0.5).float()
+
+            best_class = preds.argmax(dim=1)
+            best_score = preds.max(dim=1).values
+
+            colors = torch.tensor(
+                COLORS,
+                device=preds.device,
+                dtype=torch.float32
+            ) / 255.0
+
+            preds_transformed = colors[best_class]      # (B,H,W,3)
+            preds_transformed[best_score < 0.5] = 0
+            preds_transformed = preds_transformed.permute(0, 3, 1, 2)  # (B,3,H,W)
+            
+            # now we need to do the same transformation with the labels
+            best_actual_class = y.argmax(dim=1)
+            best_actual_score = y.max(dim=1).values
+
+            y_transformed = colors[best_actual_class]
+            y_transformed[best_actual_score < 0.5] = 0
+            y_transformed = y_transformed.permute(0, 3, 1, 2)
         torchvision.utils.save_image(
-            preds, f"{folder}/pred_{idx}.png"
+            preds_transformed, f"{folder}/pred_{idx}.png"
         )
-        torchvision.utils.save_image(y, f"{folder}{idx}.png")
+        torchvision.utils.save_image(y_transformed, f"{folder}{idx}.png")
 
     model.train()
-
-
-import random
-from pathlib import Path
 
 
 def train_val_split(

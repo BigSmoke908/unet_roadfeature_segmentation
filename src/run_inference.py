@@ -7,7 +7,6 @@ import albumentations as A
 from albumentations.pytorch import ToTensorV2
 
 from models import get_model_by_type
-from dataset import CustomDataset
 from const import RESOLUTION, CLASSES
 
 
@@ -26,8 +25,7 @@ transform = A.Compose(
     ],
 )
 
-model = get_model_by_type("unet_smp", len(CLASSES), checkpoint=chkpnt, device=DEVICE)
-model.eval()
+model = get_model_by_type("unet_smp", len(CLASSES), checkpoint=chkpnt)
 cap = cv2.VideoCapture("data/video/caudri2025_006.avi")
 
 
