@@ -23,7 +23,7 @@ def get_model_by_type(model_type: str,
     """
 
     if model_type == "unet":
-        model = UNET(in_channels=3, out_channels=n_classes, features=[64, 128, 256, 512, 1024])
+        model = UNET(in_channels=3, out_channels=n_classes, features=[64, 128, 256, 512,])
     elif model_type == "fast_scnn":
         model = FastSCNN(num_classes=n_classes)
     elif model_type == "unet_smp":

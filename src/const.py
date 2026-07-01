@@ -2,7 +2,7 @@ import numpy as np
 from datasets import CustomDataset
 
 
-RESOLUTION = 320, 480  # images are reduced to this resolution before being fed into the model
+RESOLUTION = 160, 240  # images are reduced to this resolution before being fed into the model
 
 
 # we need the classes used for training at multiple places -> this is used as a central point to define these classes

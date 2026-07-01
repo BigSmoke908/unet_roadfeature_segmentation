@@ -38,6 +38,9 @@ CHECKPOINT_FILES = {
     "unet_smp": "checkpoints/unet_smp_checkpoint.pth.tar",
 }
 
+WARMUP = 40  # no early stopping in the first n episodes
+EARLY_STOP_WINDOW = 40  # if the dice score does not improve within this many episodes we stop
+
 
 def train_fn(loader, model, optimizer, loss_fn, scaler, tqdm_visualizer=None, postfix=None):
     '''
@@ -85,9 +88,12 @@ if __name__ == "__main__":
     else:
         model = get_model_by_type(MODEL_TYPE, len(CLASSES), checkpoint=CHECKPOINT_FILES[MODEL_TYPE])
 
-    dice = DiceLoss(mode='multilabel')
-    focal = FocalLoss(mode='multilabel')
-    loss_fn = lambda pred, target: dice(pred, target) + focal(pred, target)
+    # dice = DiceLoss(mode='multilabel')
+    # focal = FocalLoss(mode='multilabel')
+    # loss_fn = lambda pred, target: dice(pred, target) + focal(pred, target)
+    # loss_fn = FocalLoss(mode="multilabel")
+    loss_fn = nn.BCEWithLogitsLoss()
+    # loss_fn = DiceLoss(mode="multilabel")
 
     optimizer = optim.Adam(model.parameters(), lr=LEARNING_RATE)  # optimizer to change model weights
 
@@ -115,6 +121,9 @@ if __name__ == "__main__":
     loop = trange(NUM_EPOCHS)
     postfix = {}
 
+    best_dice_score = 0
+    epochs_without_improvement = 0
+
     # run the full training
     try:
         for epoch in loop:
@@ -132,6 +141,18 @@ if __name__ == "__main__":
             postfix["accuracy"] = log[-1]["accuracy"]
             postfix["dice_score"] = log[-1]["dice_score"]
             loop.set_postfix(**postfix)
+
+            # early stopping logic -> stop 
+            # if dice-score has not surpassed the previous record within some amount of epochs 
+            # (only applies ince we leave the warmup period)
+            if log[-1]["dice_score"] > best_dice_score:
+                epochs_without_improvement = 0
+                best_dice_score = log[-1]["dice_score"]
+            else:
+                epochs_without_improvement += 1
+
+                if epochs_without_improvement >= EARLY_STOP_WINDOW and epoch > WARMUP:
+                    break
     finally:
         # save log
         open("log.json", "+w").write(json.dumps(log, indent=2))
