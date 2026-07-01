@@ -22,6 +22,12 @@ def get_loaders(
     num_workers=4,
     pin_memory=True,
 ):
+    '''
+    creates the loaders for the carvana dataset
+
+    the loaders are later used during the training to interact with the train/val dataset
+    '''
+
     train_ds = CarvanaDataset(
         image_dir=train_dir,
         mask_dir=train_maskdir,
@@ -65,6 +71,14 @@ def get_loaders_cityscapes(
         pin_memory=True,
         rel_classes=[CityScapesDataset.CAR],
 ):
+    '''
+    creates the loaders for the cityscape dataset
+
+    the loaders are later used during the training to interact with the train/val dataset
+
+    Args:
+        rel_classes (list[int]): classes that are used in training (only these are loaded from the dataset)
+    '''
 
     train_ds = CityScapesDataset(
         train_dir,
@@ -108,6 +122,14 @@ def get_loaders_custom_dataset(
         pin_memory=True,
         rel_classes=[CustomDataset.MIDDLE_LINE_DASHED],
 ):
+    '''
+    creates the loaders for the ostfaila-cup dataset
+
+    the loaders are later used during the training to interact with the train/val dataset
+
+    Args:
+        rel_classes (list[int]): classes that are used in training (only these are loaded from the dataset)
+    '''
 
     train_ds = CustomDataset(
         train_dir,
@@ -140,6 +162,12 @@ def get_loaders_custom_dataset(
 
 
 def check_accuracy(loader, model, device="cuda", do_print=True):
+    '''
+    is called after every epoch to evaluate the model
+
+    TODO: should be expanded to evaluate performance for every class separatly
+    '''
+
     num_correct = 0
     num_pixels = 0
     dice_score = 0
@@ -168,6 +196,10 @@ def check_accuracy(loader, model, device="cuda", do_print=True):
 def save_predictions_as_imgs(
     loader, model, folder="saved_images/", device="cuda"
 ):
+    """
+    saves some expected outputs along with actual outputs to give a better idea of how well the model is performing
+    """
+
     model.eval()
     for idx, (x, y) in enumerate(loader):
         x = x.to(device=device)

@@ -17,7 +17,7 @@ from datasets import CustomDataset, CityScapesDataset
 from const import RESOLUTION, CLASSES
 
 # Hyperparameters etc.
-MODEL_TYPE = "fast_scnn"  # "unet" or "fast_scnn" or "unet_smp"
+MODEL_TYPE = "unet"  # "unet" or "fast_scnn" or "unet_smp"
 LEARNING_RATE = 1e-4
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 BATCH_SIZE = 16
@@ -38,6 +38,11 @@ CHECKPOINT_FILES = {
 
 
 def train_fn(loader, model, optimizer, loss_fn, scaler, tqdm_visualizer=None, postfix=None):
+    '''
+    training function, is called every epoch
+    '''
+
+    # we want a seperate progress bar for every epoch, only if no global progressbar for the full training exists
     if tqdm_visualizer is None:
         loop = tqdm(loader)
     else:
@@ -46,6 +51,7 @@ def train_fn(loader, model, optimizer, loss_fn, scaler, tqdm_visualizer=None, po
     if postfix is None:
         postfix = {}
 
+    # go through the full training dataset and update the model every time
     for batch_idx, (data, targets) in enumerate(loop):
         data = data.to(device=DEVICE)
         targets = targets.float().to(device=DEVICE)
@@ -71,6 +77,7 @@ def train_fn(loader, model, optimizer, loss_fn, scaler, tqdm_visualizer=None, po
 
 if __name__ == "__main__":
 
+    # scale images to the input size of the model + apply data augmentation and normalization
     train_transform = A.Compose(
         [
             A.Resize(height=RESOLUTION[0], width=RESOLUTION[1]),
@@ -86,6 +93,7 @@ if __name__ == "__main__":
         ],
     )
 
+    # the validation images should only be resized and normalized
     val_transforms = A.Compose(
         [
             A.Resize(height=RESOLUTION[0], width=RESOLUTION[1]),
@@ -98,14 +106,16 @@ if __name__ == "__main__":
         ],
     )
 
+    # load weight if LOAD_MODEL is set, otherwise just create a new model with new weights
     if not LOAD_MODEL:
         model = get_model_by_type(MODEL_TYPE, len(CLASSES))
     else:
         model = get_model_by_type(MODEL_TYPE, len(CLASSES), checkpoint=CHECKPOINT_FILES[MODEL_TYPE])
 
-    loss_fn = nn.BCEWithLogitsLoss()
-    optimizer = optim.Adam(model.parameters(), lr=LEARNING_RATE)
+    loss_fn = nn.BCEWithLogitsLoss()  # loss function to calculate current error  TODO test other functions
+    optimizer = optim.Adam(model.parameters(), lr=LEARNING_RATE)  # optimizer to change model weights
 
+    # loader to handle loading and transforming images and labels for training and validation
     train_loader, val_loader = get_loaders_custom_dataset(
         TRAIN_IMG_DIR,
         TRAIN_MASK_DIR,
@@ -120,13 +130,16 @@ if __name__ == "__main__":
     )
 
 
+    # log that will later be saved with information about all epochs
     log = []
     log.append(check_accuracy(val_loader, model, device=DEVICE))
     scaler = torch.cuda.amp.GradScaler()
 
+    # needed for logging while training
     loop = trange(NUM_EPOCHS)
     postfix = {}
 
+    # run the full training
     try:
         for epoch in loop:
             train_fn(train_loader, model, optimizer, loss_fn, scaler, loop, postfix)

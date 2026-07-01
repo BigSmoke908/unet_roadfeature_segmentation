@@ -9,8 +9,20 @@ __all__ = ['FastSCNN']
 
 
 class FastSCNN(nn.Module):
+    """
+    implementation of the fast-scnn model archicture
+
+    is taken from here: https://github.com/Tramac/Fast-SCNN-pytorch
+    """
+
     def __init__(self, num_classes, **kwargs):
         super(FastSCNN, self).__init__()
+
+        """
+        Args:
+            num_classes (int): how many classes should the model recognize
+        """
+
         self.learning_to_downsample = LearningToDownsample(32, 48, 64)
         self.global_feature_extractor = GlobalFeatureExtractor(64, [64, 96, 128], 128, 6, [3, 3, 3])
         self.feature_fusion = FeatureFusionModule(64, 128, 128)

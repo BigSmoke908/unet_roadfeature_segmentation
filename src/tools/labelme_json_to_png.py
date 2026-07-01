@@ -6,10 +6,12 @@ from pathlib import Path
 
 
 
-# TODO put real classes here/decide labels for that
+'''
+this script is used for converting the labelme json files to the png files that are later used during training
+'''
+
+
 CLASS_MAP = {
-    # "_background_": 0,
-    # "car": 255,
     "side_line" :  1,
     "middle_line":  2,
     "middle_line_dashed" :  3,

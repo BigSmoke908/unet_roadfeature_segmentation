@@ -3,6 +3,10 @@ import os
 import numpy as np
 
 
+"""
+this is script is used to generate images out of a give video, to create the dataset
+"""
+
 # Function to extract frames from a video until reaching the desired frame count
 def extract_frames(video_file, output_directory, frame_rate=2, name_offset=0):
     cap = cv2.VideoCapture(video_file)

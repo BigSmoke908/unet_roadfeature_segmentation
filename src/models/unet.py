@@ -18,8 +18,14 @@ class DoubleConv(nn.Module):
         return self.conv(x)
 
 class UNET(nn.Module):
+    """
+    pytorch unet implementation
+
+    is taken from here: https://github.com/aladdinpersson/Machine-Learning-Collection/tree/master/ML/Pytorch/image_segmentation/semantic_segmentation_unet
+    """
+
     def __init__(
-            self, in_channels=3, out_channels=1, features=[64, 128, 256, 512],
+            self, in_channels=3, out_channels=1, features=[64, 128, 256, 512,],  # we cannot create bigger models than this with only 10gb vram :(
     ):
         super(UNET, self).__init__()
         self.ups = nn.ModuleList()
