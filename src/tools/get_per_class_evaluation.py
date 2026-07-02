@@ -8,15 +8,15 @@ from torch.utils.data import DataLoader
 from models import get_model_by_type
 from const import CLASSES
 from datasets import CustomDataset
-from augmentations import val_transforms
+from augmentations import base_transforms
 
 
-chkpnt = "checkpoints/unet_smp_checkpoint1.pth.tar"
+chkpnt = "checkpoints/unet_smp_checkpoint.pth.tar"
 model_type = "unet_smp"
 model = get_model_by_type(model_type, len(CLASSES), checkpoint=chkpnt)
 device = "cuda" if torch.cuda.is_available() else "cpu"
 
-dataset = CustomDataset("data/val_images", "data/val_masks", val_transforms, CLASSES)
+dataset = CustomDataset("data/val_images", "data/val_masks", base_transforms, CLASSES)
 data_loader = DataLoader(
     dataset,
     batch_size=16,

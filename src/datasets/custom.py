@@ -18,13 +18,13 @@ class CustomDataset(Dataset):
     MIDDLE_LINE_DASHED = 3
     CROSSWALK=4
     LEFT_ARROW=5
-    RIGHT_ARROW=6
+    # RIGHT_ARROW=6
     STOP_LINE=7
     RESTRICTED_AREA=8
     PARKING_AREA=9
-    MIXED_MIDDLE_LINE =10
+    # MIXED_MIDDLE_LINE =10
     SPEED_LIMIT_30=11
-    SPEED_LIMIT_50=12
+    # SPEED_LIMIT_50=12
 
     def __init__ (self, image_dir, mask_dir, transform=None, relevant_classes=[MIDDLE_LINE_DASHED, STOP_LINE,]):
         """

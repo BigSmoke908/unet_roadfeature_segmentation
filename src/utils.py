@@ -243,6 +243,8 @@ def train_val_split(
     split: float=0.2,
     img_suffix: str=".jpg",
     mask_suffix: str="_mask.gif",
+    seed: int=None,
+    limit: int=None,
 ) -> None:
     """
     does a train/validation split of the entire dataset
@@ -257,6 +259,8 @@ def train_val_split(
         split (float): how many of the images should be put into the validation set
         img_suffix (str): this is the suffix of image files
         mask_suffix (str): this is the suffix of mask files
+        seed (int): can be provided as seed for the random shuffeling
+        limit (int): can be provided to have at max this many images in total (test+validation set)
     """
 
     img_dir = Path(img_dir)
@@ -280,9 +284,14 @@ def train_val_split(
 
         if mask_path.exists():
             pairs.append((img_path, mask_path))
-
+    
+    if seed is not None:
+        random.seed(seed)
     # Shuffle
     random.shuffle(pairs)
+
+    if limit is not None and len(pairs) > limit:
+        pairs = pairs[:limit]
 
     # Split
     val_size = int(len(pairs) * split)

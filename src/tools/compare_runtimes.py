@@ -7,7 +7,7 @@ import torch
 import cv2
 from collections import defaultdict
 
-from augmentations import val_transforms
+from augmentations import base_transforms
 
 from models import get_model_by_type
 from const import RESOLUTION, CLASSES
@@ -39,7 +39,7 @@ for model in models:
 
         start = time.time()
         frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        image = val_transforms(image=frame_rgb)["image"].unsqueeze(0).to(DEVICE)
+        image = base_transforms(image=frame_rgb)["image"].unsqueeze(0).to(DEVICE)
 
         with torch.no_grad():
             pred = torch.sigmoid(model[0](image))

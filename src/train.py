@@ -16,10 +16,10 @@ from utils import (
     save_predictions_as_imgs,
 )
 from const import CLASSES
-from augmentations import train_transform, val_transforms
+from augmentations import train_transform, base_transforms
 
 # Hyperparameters etc.
-MODEL_TYPE = "unet_smp"  # "unet" or "fast_scnn" or "unet_smp"
+MODEL_TYPE = "fast_scnn"  # "unet" or "fast_scnn" or "unet_smp"
 LEARNING_RATE = 1e-4
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 BATCH_SIZE = 16
@@ -38,8 +38,8 @@ CHECKPOINT_FILES = {
     "unet_smp": "checkpoints/unet_smp_checkpoint.pth.tar",
 }
 
-WARMUP = 40  # no early stopping in the first n episodes
-EARLY_STOP_WINDOW = 40  # if the dice score does not improve within this many episodes we stop
+WARMUP = 20  # no early stopping in the first n episodes
+EARLY_STOP_WINDOW = 20  # if the dice score does not improve within this many episodes we stop
 
 
 def train_fn(loader, model, optimizer, loss_fn, scaler, tqdm_visualizer=None, postfix=None):
@@ -91,8 +91,8 @@ if __name__ == "__main__":
     # dice = DiceLoss(mode='multilabel')
     # focal = FocalLoss(mode='multilabel')
     # loss_fn = lambda pred, target: dice(pred, target) + focal(pred, target)
-    # loss_fn = FocalLoss(mode="multilabel")
-    loss_fn = nn.BCEWithLogitsLoss()
+    loss_fn = FocalLoss(mode="multilabel")
+    # loss_fn = nn.BCEWithLogitsLoss()
     # loss_fn = DiceLoss(mode="multilabel")
 
     optimizer = optim.Adam(model.parameters(), lr=LEARNING_RATE)  # optimizer to change model weights
@@ -105,7 +105,7 @@ if __name__ == "__main__":
         VAL_MASK_DIR,
         BATCH_SIZE,
         train_transform,
-        val_transforms,
+        base_transforms,
         NUM_WORKERS,
         PIN_MEMORY,
         rel_classes=CLASSES,
@@ -123,17 +123,12 @@ if __name__ == "__main__":
 
     best_dice_score = 0
     epochs_without_improvement = 0
+    best_checkpoint = None
 
     # run the full training
     try:
         for epoch in loop:
             train_fn(train_loader, model, optimizer, loss_fn, scaler, loop, postfix)
-
-            # save model
-            checkpoint = {
-                "state_dict": model.state_dict(),
-                "optimizer":optimizer.state_dict(),
-            }
 
             # check accuracy)
             # print(f"Epoch: {epoch} ", end="")
@@ -148,6 +143,13 @@ if __name__ == "__main__":
             if log[-1]["dice_score"] > best_dice_score:
                 epochs_without_improvement = 0
                 best_dice_score = log[-1]["dice_score"]
+
+                # keep a copy of the best weights in RAM
+                # (state_dict only returns references to the live tensors, so we have to clone)
+                best_checkpoint = {
+                    "state_dict": {k: v.detach().cpu().clone() for k, v in model.state_dict().items()},
+                    "optimizer": optimizer.state_dict(),
+                }
             else:
                 epochs_without_improvement += 1
 
@@ -157,7 +159,11 @@ if __name__ == "__main__":
         # save log
         open("log.json", "+w").write(json.dumps(log, indent=2))
 
-        save_model(checkpoint, path=CHECKPOINT_FILES[MODEL_TYPE])
+        if best_checkpoint is not None:
+            save_model(best_checkpoint, path=CHECKPOINT_FILES[MODEL_TYPE])
+            # restore the best weights so the example predictions come from the best model
+            model.load_state_dict(best_checkpoint["state_dict"])
+
         # print some examples to a folder
         save_predictions_as_imgs(
             val_loader, model, folder="saved_images/", device=DEVICE

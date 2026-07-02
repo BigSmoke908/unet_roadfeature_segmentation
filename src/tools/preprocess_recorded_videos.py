@@ -37,4 +37,4 @@ if __name__ == "__main__":
     video_file = "data/ostfaliaCupDataset/video/caudri2025_009.avi"
     output_directory = "data/ostfaliaCupDataset/images"
     
-    extract_frames(video_file, output_directory, name_offset=25365)
+    extract_frames(video_file, output_directory,)

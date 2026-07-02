@@ -23,10 +23,10 @@ class FastSCNN(nn.Module):
             num_classes (int): how many classes should the model recognize
         """
 
-        self.learning_to_downsample = LearningToDownsample(32, 48, 64)
-        self.global_feature_extractor = GlobalFeatureExtractor(64, [64, 96, 128], 128, 6, [3, 3, 3])
-        self.feature_fusion = FeatureFusionModule(64, 128, 128)
-        self.classifier = Classifer(128, num_classes)
+        self.learning_to_downsample = LearningToDownsample(48, 72, 96)
+        self.global_feature_extractor = GlobalFeatureExtractor(96, [96, 144, 192], 192, 6, [4, 4, 4])
+        self.feature_fusion = FeatureFusionModule(96, 192, 192)
+        self.classifier = Classifer(192, num_classes)
 
     def forward(self, x):
         size = x.size()[2:]
@@ -144,7 +144,9 @@ class LearningToDownsample(nn.Module):
         super(LearningToDownsample, self).__init__()
         self.conv = _ConvBNReLU(3, dw_channels1, 3, 2)
         self.dsconv1 = _DSConv(dw_channels1, dw_channels2, 2)
-        self.dsconv2 = _DSConv(dw_channels2, out_channels, 2)
+        # stride 1 instead of 2: keep the features at 1/4 resolution instead of 1/8,
+        # so thin road markings survive the downsampling
+        self.dsconv2 = _DSConv(dw_channels2, out_channels, 1)
 
     def forward(self, x):
         x = self.conv(x)

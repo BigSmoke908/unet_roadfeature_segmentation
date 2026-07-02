@@ -13,7 +13,7 @@ from PIL import Image
 
 from models import get_model_by_type
 from const import RESOLUTION, CLASSES
-from augmentations import val_transforms
+from augmentations import base_transforms
 from labelme_json_to_png import CLASS_MAP
 
 
@@ -73,7 +73,7 @@ def label_image(image_path: Path, output_dir: Path):
     image = np.array(Image.open(image_path).convert("RGB"))
     orig_height, orig_width = image.shape[:2]
 
-    input_tensor = val_transforms(image=image)["image"].unsqueeze(0).to(DEVICE)
+    input_tensor = base_transforms(image=image)["image"].unsqueeze(0).to(DEVICE)
 
     with torch.no_grad():
         preds = torch.sigmoid(model(input_tensor))

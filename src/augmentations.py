@@ -28,8 +28,8 @@ train_transform = A.Compose(
     ],
 )
 
-# the validation images should only be resized and normalized
-val_transforms = A.Compose(
+# this transform only resizes and normalizes and is used for example for validation
+base_transforms = A.Compose(
     [
         A.Resize(height=RESOLUTION[0], width=RESOLUTION[1]),
         A.Normalize(

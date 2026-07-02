@@ -15,11 +15,17 @@ loss_function_comparision = [
     ("../logs/full_runs/unet_smp_5min_FocalAndDiceScoreLoss.json", "Unet, Dice-Score and Focallossfunction, 5min"),
 ]
 
-log_files = [("log.json", "t")]
+unet_smp_vs_fast_scnn = [
+    ("../logs/full_runs/unet_smp_10min_focalLoss.json", "Unet-SMP"),
+    ("../logs/full_runs/fast_scnn.json", "Fast-SCNN")
+]
+
+# should be a list of tuples, where the first element is the log-path and the second element is a label for that log
+LOGFILES = unet_smp_vs_fast_scnn
 
 max_x, max_y = 0, 0
 
-for file in log_files:
+for file in LOGFILES:
     full_training = json.loads(open(file[0], "+r").read())
 
     # accuracy = [epoch["accuracy"] for epoch in full_training]
