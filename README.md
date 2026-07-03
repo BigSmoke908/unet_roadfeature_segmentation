@@ -79,13 +79,10 @@ Das Labeln mit `labelme` kann über `uv tool run labelme` gestartet werden. Als 
 3. middle_line_dashed
 4. crosswalk
 5. left_arrow
-6. right_arrow
 7. stop_line
 8. restricted_area
 9. parking_area
-10. mixed_middle_line 
 11. speed_limit_30
-12. speed_limit_50
 
 Alternativ zum manuellen Labeln können Labels auch mit einem schon trainierten Modell erstellt werden. Diese sollten anschließend noch händisch in `labelme` validiert werden und können mit [diesem Skript](src/tools/label_via_model.py) erzeugt werden.
 
